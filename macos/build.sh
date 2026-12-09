@@ -121,7 +121,6 @@ swiftc \
   "$BASE/macos/main.swift" \
   -framework Cocoa \
   -framework WebKit \
-  -framework MediaPlayer \
   -o "$MACOS_DIR/VinylAmp"
 
 cat > "$CONTENTS/Info.plist" <<'PLIST'

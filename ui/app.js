@@ -456,14 +456,50 @@ async function restoreSavedState() {
   }
 }
 function notifyNativeNowPlaying() {
+  const title = state.currentTrack?.title || "黑胶功放 HiFi";
+  const artist = state.currentTrack?.artist || "";
+  const album = state.currentTrack?.folder || "";
+  const playing = !audio.paused;
+
+  // 1. 同步状态给顶部菜单栏复古迷你黑胶面板
   try {
     window.webkit?.messageHandlers?.nowPlaying?.postMessage({
-      title: state.currentTrack?.title || "黑胶功放 HiFi",
-      artist: state.currentTrack?.artist || "",
-      album: state.currentTrack?.folder || "",
+      title,
+      artist,
+      album,
       duration: audio.duration || state.currentTrack?.duration || 0,
       elapsed: audio.currentTime || 0,
-      playing: !audio.paused,
+      playing,
+    });
+  } catch (_) {}
+
+  // 2. 通过唯一标准 MediaSession 上报给 macOS 控制中心（杜绝重复两条）
+  if ("mediaSession" in navigator) {
+    try {
+      const artwork = state.currentTrack?.has_cover
+        ? [{ src: `${location.origin}/api/cover?id=${encodeURIComponent(state.currentTrack.id)}`, sizes: "512x512", type: "image/jpeg" }]
+        : [];
+      navigator.mediaSession.metadata = new MediaMetadata({ title, artist, album, artwork });
+      navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+      if (audio.duration && isFinite(audio.duration) && navigator.mediaSession.setPositionState) {
+        navigator.mediaSession.setPositionState({
+          duration: audio.duration,
+          playbackRate: 1,
+          position: Math.min(audio.currentTime || 0, audio.duration),
+        });
+      }
+    } catch (_) {}
+  }
+}
+
+if ("mediaSession" in navigator) {
+  try {
+    navigator.mediaSession.setActionHandler("play", () => { if (audio.paused) togglePlay(); });
+    navigator.mediaSession.setActionHandler("pause", () => { if (!audio.paused) audio.pause(); });
+    navigator.mediaSession.setActionHandler("previoustrack", () => playPrev());
+    navigator.mediaSession.setActionHandler("nexttrack", () => playNext(false));
+    navigator.mediaSession.setActionHandler("seekto", (d) => {
+      if (d && typeof d.seekTime === "number" && audio.duration) audio.currentTime = d.seekTime;
     });
   } catch (_) {}
 }

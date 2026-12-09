@@ -1,6 +1,5 @@
 import Cocoa
 import WebKit
-import MediaPlayer
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler {
     private var window: NSWindow!
@@ -27,7 +26,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         startBackendServer(port: serverPort)
         setupWindow()
         setupKeyMonitor()
-        setupRemoteMediaKeys()
         loadAppWhenReady(retries: 40)
     }
 
@@ -262,35 +260,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         task.resume()
     }
 
-    private func setupRemoteMediaKeys() {
-        let center = MPRemoteCommandCenter.shared()
-        center.togglePlayPauseCommand.isEnabled = true
-        center.togglePlayPauseCommand.addTarget { [weak self] _ in
-            self?.evalControl("toggle")
-            return .success
-        }
-        center.playCommand.isEnabled = true
-        center.playCommand.addTarget { [weak self] _ in
-            self?.evalControl("play")
-            return .success
-        }
-        center.pauseCommand.isEnabled = true
-        center.pauseCommand.addTarget { [weak self] _ in
-            self?.evalControl("pause")
-            return .success
-        }
-        center.nextTrackCommand.isEnabled = true
-        center.nextTrackCommand.addTarget { [weak self] _ in
-            self?.evalControl("next")
-            return .success
-        }
-        center.previousTrackCommand.isEnabled = true
-        center.previousTrackCommand.addTarget { [weak self] _ in
-            self?.evalControl("prev")
-            return .success
-        }
-    }
-
     private func evalControl(_ cmd: String) {
         DispatchQueue.main.async {
             self.webView?.evaluateJavaScript("window.__vinylAmpControl && window.__vinylAmpControl('\(cmd)')", completionHandler: nil)
@@ -344,18 +313,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         DispatchQueue.main.async {
             self.pushStateToMini()
         }
-
-        var info: [String: Any] = [:]
-        info[MPMediaItemPropertyTitle] = currentTitle
-        info[MPMediaItemPropertyArtist] = currentArtist
-        info[MPMediaItemPropertyAlbumTitle] = (body["album"] as? String) ?? ""
-        if currentDuration > 0 {
-            info[MPMediaItemPropertyPlaybackDuration] = currentDuration
-        }
-        info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentElapsed
-        info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
-        MPNowPlayingInfoCenter.default().playbackState = isPlaying ? .playing : .paused
     }
 }
 
