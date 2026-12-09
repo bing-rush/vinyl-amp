@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini VinylAmp</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 312px;
+      height: 184px;
+      overflow: hidden;
+      background: #14161a;
+      color: #efede7;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mini-chassis {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      background:
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 3px),
+        linear-gradient(180deg, #21242a 0%, #15171c 58%, #101216 100%);
+      overflow: hidden;
+    }
+
+    /* 两侧微缩胡桃木边条，呼应主功放 */
+    .wood {
+      width: 8px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #623b21 0%, #3d2110 50%, #2a1509 100%);
+      z-index: 5;
+    }
+    .wood.l { border-right: 1px solid #0c0704; }
+    .wood.r { border-left: 1px solid #0c0704; }
+
+    /* 克制的旋转黑胶暗调背景（右侧露出一半，柔光不抢戏） */
+    .bg-vinyl-wrap {
+      position: absolute;
+      right: -66px;
+      top: 50%;
+      width: 196px;
+      height: 196px;
+      transform: translateY(-50%);
+      pointer-events: none;
+      opacity: 0.34;
+      z-index: 1;
+      filter: drop-shadow(0 0 14px rgba(0, 0, 0, 0.7));
+    }
+
+    .bg-vinyl {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, #141417 0%, #09090b 36%, #1c1d22 54%, #0b0b0e 74%, #1a1b20 92%, #09090b 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: spin 7.5s linear infinite;
+      animation-play-state: paused;
+    }
+    .bg-vinyl.spinning { animation-play-state: running; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .bg-grooves {
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      background: repeating-radial-gradient(circle, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 4px);
+    }
+    .bg-sheen {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 15deg, transparent 0 12%, rgba(255, 224, 160, 0.16) 22%, transparent 34% 62%, rgba(255, 224, 160, 0.12) 72%, transparent 84%);
+    }
+    .bg-label {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #d89b3e, #6b3d10);
+      border: 2px solid #24190e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bg-hole {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #0d0e11;
+    }
+
+    /* 前景操控区：加一层极柔和暗幕，确保文字与按钮对比度极高 */
+    .content {
+      flex: 1;
+      min-width: 0;
+      position: relative;
+      z-index: 3;
+      padding: 13px 16px 11px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(90deg, rgba(16, 18, 22, 0.92) 0%, rgba(16, 18, 22, 0.72) 62%, rgba(16, 18, 22, 0.45) 100%);
+    }
+
+    .meta-head {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .top-tag {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 9.5px;
+      letter-spacing: 1.4px;
+      color: #8b919d;
+      font-weight: 700;
+    }
+    .led {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #61553f;
+      transition: all 0.2s;
+    }
+    .led.on {
+      background: #ffcb6b;
+      box-shadow: 0 0 8px #ffcb6b;
+    }
+
+    .song-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #ffd98e;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .song-artist {
+      font-size: 11.5px;
+      color: #b8afa0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 极细琥珀进度微条 */
+    .mini-progress {
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+      overflow: hidden;
+      margin: 2px 0;
+    }
+    .mini-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #c78b2e, #ffd88a);
+      box-shadow: 0 0 6px rgba(245, 185, 91, 0.6);
+      transition: width 0.35s linear;
+    }
+
+    /* 纯质感实体按键区（零文字） */
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 2px 0;
+    }
+
+    .btn-skip {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-bottom: 2px solid #090a0c;
+      background: radial-gradient(circle at 35% 30%, #464b55, #25282f 70%, #1a1c21);
+      color: #e9e6de;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: all 0.1s ease;
+    }
+    .btn-skip svg { width: 17px; height: 17px; }
+    .btn-skip:hover {
+      color: #ffd98e;
+      border-color: rgba(245, 185, 91, 0.45);
+      transform: translateY(-1px);
+    }
+    .btn-skip:active {
+      transform: translateY(1px) scale(0.96);
+    }
+
+    .btn-play {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 236, 190, 0.65);
+      border-bottom: 2px solid #7d4e10;
+      background: radial-gradient(circle at 35% 28%, #ffe3a3, #df9c36 72%, #b07119);
+      color: #191105;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 5px 16px rgba(245, 185, 91, 0.36), inset 0 1px 1px rgba(255, 255, 255, 0.55);
+      transition: all 0.1s ease;
+    }
+    .btn-play svg { width: 23px; height: 23px; }
+    .btn-play:hover {
+      filter: brightness(1.07);
+      transform: scale(1.04);
+    }
+    .btn-play:active {
+      transform: scale(0.95);
+    }
+
+    /* 底部极简快捷栏 */
+    .footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .foot-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #c8c6be;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .foot-btn:hover {
+      background: rgba(245, 185, 91, 0.16);
+      border-color: rgba(245, 185, 91, 0.45);
+      color: #ffd98e;
+    }
+    .foot-btn.quit:hover {
+      background: rgba(232, 74, 65, 0.18);
+      border-color: rgba(232, 74, 65, 0.5);
+      color: #ff9c96;
+    }
+  </style>
+</head>
+<body>
+  <div class="mini-chassis">
+    <div class="wood l"></div>
+
+    <!-- 动态黑胶暗调背景 -->
+    <div class="bg-vinyl-wrap">
+      <div class="bg-vinyl" id="bgVinyl">
+        <div class="bg-grooves"></div>
+        <div class="bg-sheen"></div>
+        <div class="bg-label"><div class="bg-hole"></div></div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="meta-head">
+        <div class="top-tag">
+          <span class="led" id="miniLed"></span>
+          <span>VINYLAMP VA-70</span>
+        </div>
+        <div class="song-title" id="miniTitle">未播放曲目</div>
+        <div class="song-artist" id="miniArtist">点击下方按键开始播放</div>
+      </div>
+
+      <div class="mini-progress">
+        <div class="mini-progress-fill" id="miniProgress"></div>
+      </div>
+
+      <!-- 纯质感三键（无文字） -->
+      <div class="controls">
+        <button class="btn-skip" id="mPrev" title="上一首">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M6 6h2.4v12H6V6zm3.6 6l9.4 6V6l-9.4 6z"/>
+          </svg>
+        </button>
+
+        <button class="btn-play" id="mPlay" title="播放 / 暂停">
+          <svg id="mSvgPlay" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8.5 5.2v13.6L19 12 8.5 5.2z"/>
+          </svg>
+          <svg id="mSvgPause" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+            <path d="M6.5 5h4v14h-4V5zm7 0h4v14h-4V5z"/>
+          </svg>
+        </button>
+
+        <button class="btn-skip" id="mNext" title="下一首">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M15.6 6H18v12h-2.4V6zM5 18l9.4-6L5 6v12z"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="footer-row">
+        <button class="foot-btn" id="mOpenMain">打开功放主机</button>
+        <button class="foot-btn quit" id="mQuit">退出</button>
+      </div>
+    </div>
+
+    <div class="wood r"></div>
+  </div>
+
+  <script>
+    function sendAction(action) {
+      try { window.webkit.messageHandlers.miniAction.postMessage({ action }); } catch (_) {}
+    }
+
+    document.getElementById("mPrev").onclick = () => sendAction("prev");
+    document.getElementById("mPlay").onclick = () => sendAction("toggle");
+    document.getElementById("mNext").onclick = () => sendAction("next");
+    document.getElementById("mOpenMain").onclick = () => sendAction("openMain");
+    document.getElementById("mQuit").onclick = () => sendAction("quit");
+
+    window.__updateMini = (st) => {
+      if (!st) return;
+      document.getElementById("miniTitle").textContent = st.title || "未播放曲目";
+      document.getElementById("miniArtist").textContent = st.artist || "VINYLAMP VA-70";
+      const playing = Boolean(st.playing);
+      document.getElementById("bgVinyl").classList.toggle("spinning", playing);
+      document.getElementById("miniLed").classList.toggle("on", playing);
+      document.getElementById("mSvgPlay").style.display = playing ? "none" : "block";
+      document.getElementById("mSvgPause").style.display = playing ? "block" : "none";
+      const dur = Number(st.duration || 0);
+      const elapsed = Number(st.elapsed || 0);
+      const pct = dur > 0 ? Math.min(100, (elapsed / dur) * 100) : 0;
+      document.getElementById("miniProgress").style.width = `${pct}%`;
+    };
+  </script>
+</body>
+</html>

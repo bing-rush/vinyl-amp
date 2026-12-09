@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>黑胶功放 HiFi · VA-70</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="chassis">
+    <div class="wood-panel wood-left"></div>
+
+    <div class="main-shell">
+      <!-- 顶部品牌与快捷工具栏 -->
+      <header class="top-bar">
+        <div class="top-brand">
+          <span class="power-led"></span>
+          <span class="brand-name">VINYLAMP</span>
+          <span class="brand-model">MODEL VA-70 · HI-FI LOSSLESS</span>
+        </div>
+        <div class="top-search">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.5-3.5"></path>
+          </svg>
+          <input type="text" id="searchInput" placeholder="搜索曲目、歌手、专辑..." autocomplete="off" />
+        </div>
+        <div class="top-actions">
+          <button class="metal-btn" id="btnToggleDeck" title="展开或收起上方复古功放仪表台">▲ 收起仪表台</button>
+          <button class="metal-btn" id="btnRescan" title="重新扫描本地无损曲库">↻ 刷新</button>
+          <button class="metal-btn accent-btn" id="btnOpenSync" title="从网易云或全网收录无损新唱片">＋ 收录新唱片</button>
+        </div>
+      </header>
+
+      <!-- 主工作区：左导航 + 右（复古仪表台 + 曲目/歌词） -->
+      <div class="workspace">
+        <!-- 左侧专业播放器导航栏 -->
+        <aside class="sidebar">
+          <div class="nav-section">
+            <div class="nav-title">我的曲库</div>
+            <ul class="nav-list" id="smartNavList">
+              <li class="nav-item active" data-view="__ALL__">
+                <span class="nav-label">全部无损曲库</span>
+                <span class="nav-badge" id="cntAll">0</span>
+              </li>
+              <li class="nav-item" data-view="__FAV__">
+                <span class="nav-label">红心收藏</span>
+                <span class="nav-badge" id="cntFav">0</span>
+              </li>
+              <li class="nav-item" data-view="__RECENT__">
+                <span class="nav-label">最近播放</span>
+                <span class="nav-badge" id="cntRecent">0</span>
+              </li>
+              <li class="nav-item" data-view="__HIRES__">
+                <span class="nav-label">Hi-Res 母带</span>
+                <span class="nav-badge" id="cntHires">0</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="nav-section flex-grow">
+            <div class="nav-title-row">
+              <span class="nav-title">唱片文件夹</span>
+              <button class="mount-btn" id="btnMountFolder" title="挂载电脑或移动硬盘中的音乐文件夹">＋ 挂载</button>
+            </div>
+            <ul class="nav-list" id="albumList"></ul>
+          </div>
+
+          <div class="mount-section" id="mountSection" style="display:none;">
+            <div class="nav-title">已挂载外部目录</div>
+            <ul class="mount-list" id="mountList"></ul>
+          </div>
+
+          <div class="sidebar-footer" id="shelfStats">正在扫描曲库...</div>
+        </aside>
+
+        <!-- 右侧主内容区 -->
+        <main class="stage">
+          <!-- 上半部：可折叠 70 年代复古 Hi-Fi 功放仪表台 -->
+          <section class="amp-deck" id="ampDeck">
+            <!-- 左：单块大气暖黄立体声 VU 电平表 -->
+            <div class="vu-bay">
+              <div class="vu-frame">
+                <canvas id="vuMain" width="230" height="140"></canvas>
+                <span class="vu-ch">STEREO · VU</span>
+              </div>
+            </div>
+
+            <!-- 中：VFD 荧光无损参数屏 -->
+            <div class="vfd-screen">
+              <div class="vfd-badges">
+                <span class="vfd-tag">STEREO</span>
+                <span class="vfd-tag" id="badgeCodec">FLAC</span>
+                <span class="vfd-tag hires" id="badgeHires" style="display:none;">HI-RES AUDIO</span>
+                <span class="vfd-tag eq-tag" id="badgeEq">EQ: 原音直出</span>
+              </div>
+              <div class="vfd-title-wrap">
+                <div class="vfd-title" id="vfdTitle">点击下方任意歌曲开始播放</div>
+                <div class="vfd-artist" id="vfdArtist">VINYLAMP VA-70 · 纯本地无损解码</div>
+              </div>
+              <div class="vfd-specs" id="vfdSpecs">
+                <span>-- kHz</span><span class="sep">/</span>
+                <span>-- bit</span><span class="sep">·</span>
+                <span>--- kbps</span><span class="sep">·</span>
+                <span>-- MB</span>
+              </div>
+            </div>
+
+            <!-- 右：33⅓ 黑胶转盘 + 动态唱臂 -->
+            <div class="turntable-bay">
+              <div class="platter-ring">
+                <div class="vinyl-disc" id="vinylDisc">
+                  <div class="vinyl-grooves"></div>
+                  <div class="vinyl-sheen"></div>
+                  <div class="vinyl-label">
+                    <img id="coverImg" alt="" style="display:none;" />
+                    <div class="vinyl-label-default" id="coverFallback">
+                      <span class="lbl-top">HI-FI</span>
+                      <span class="lbl-mid">33⅓</span>
+                      <span class="lbl-bot">STEREO</span>
+                    </div>
+                    <div class="vinyl-spindle"></div>
+                  </div>
+                </div>
+                <div class="tonearm" id="tonearm">
+                  <div class="tonearm-base"></div>
+                  <div class="tonearm-rod"></div>
+                  <div class="tonearm-head"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 下半部：曲目表 / 同步歌词主区 -->
+          <section class="content-card">
+            <div class="content-bar">
+              <div class="content-heading">
+                <span class="heading-title" id="listTitle">全部无损曲库</span>
+                <span class="heading-sub" id="listSub">0 首曲目</span>
+              </div>
+              <div class="content-tools">
+                <button class="play-all-btn" id="btnPlayAll">▶ 播放全部</button>
+                <div class="seg-switch">
+                  <button class="seg-btn active" id="tabTracks">曲目列表</button>
+                  <button class="seg-btn" id="tabLyrics">同步歌词</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 曲目列表 -->
+            <div class="track-view" id="trackView">
+              <div class="track-header">
+                <span class="th-idx">#</span>
+                <span class="th-fav"></span>
+                <span class="th-title">歌曲 / 艺术家</span>
+                <span class="th-spec">无损规格</span>
+                <span class="th-dur">时长</span>
+              </div>
+              <ul class="track-list" id="trackList"></ul>
+            </div>
+
+            <!-- 同步滚动歌词 -->
+            <div class="lyrics-view" id="lyricsView" style="display:none;">
+              <div class="lyrics-scroll" id="lyricsScroll">
+                <div class="lyrics-empty">播放歌曲后将在此同步滚动显示歌词</div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- ========== 底部通栏专业播放控制面板（参考网易云 / Apple Music / Spotify 黄金布局） ========== -->
+      <footer class="player-dock">
+        <!-- 左区：当前曲目封面 + 歌名歌手 + 红心收藏 -->
+        <div class="dock-left">
+          <div class="dock-cover" id="dockCover">
+            <img id="dockCoverImg" alt="" style="display:none;" />
+            <span class="dock-cover-ph" id="dockCoverPh">♪</span>
+          </div>
+          <div class="dock-meta">
+            <div class="dock-title-row">
+              <span class="dock-title" id="dockTitle">未播放曲目</span>
+              <button class="icon-btn fav-btn" id="btnDockFav" title="加入红心收藏">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 21s-7-4.5-9.2-8.4C1 9.4 2.7 5.5 6.4 5.5c2.1 0 3.7 1.1 4.6 2.5.9-1.4 2.5-2.5 4.6-2.5 3.7 0 5.4 3.9 3.6 7.1C19 16.5 12 21 12 21z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="dock-artist" id="dockArtist">从上方列表中点选一首歌</div>
+          </div>
+        </div>
+
+        <!-- 中区：核心播放控制键 + 宽幅进度条 -->
+        <div class="dock-center">
+          <div class="transport-row">
+            <button class="ctrl-btn" id="btnMode" title="切换播放模式：顺序循环 / 随机漫游 / 单曲循环">
+              <svg id="modeSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+                <path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+              </svg>
+              <span class="mode-tag" id="modeLabel">顺序</span>
+            </button>
+
+            <button class="ctrl-btn" id="btnPrev" title="上一首 (←)">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M6 6h2.2v12H6V6zm3.5 6l9.5 6V6l-9.5 6z"/>
+              </svg>
+            </button>
+
+            <button class="ctrl-play-btn" id="btnPlay" title="播放 / 暂停 (空格)">
+              <svg id="svgPlay" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5.14v14l11-7-11-7z"/>
+              </svg>
+              <svg id="svgPause" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+                <path d="M6.5 5h4v14h-4V5zm7 0h4v14h-4V5z"/>
+              </svg>
+            </button>
+
+            <button class="ctrl-btn" id="btnNext" title="下一首 (→)">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M15.8 6H18v12h-2.2V6zM5 18l9.5-6L5 6v12z"/>
+              </svg>
+            </button>
+
+            <button class="ctrl-btn" id="btnLyricsDock" title="切换同步歌词 (L)">
+              <span class="lrc-pill">词</span>
+            </button>
+          </div>
+
+          <div class="progress-row">
+            <span class="time-txt" id="timeCur">00:00</span>
+            <div class="progress-rail" id="progressRail">
+              <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+                <div class="progress-thumb" id="progressThumb"></div>
+              </div>
+            </div>
+            <span class="time-txt" id="timeDur">00:00</span>
+          </div>
+        </div>
+
+        <!-- 右区：音调均衡器 EQ + 播放队列 + 静音与音量条 -->
+        <div class="dock-right">
+          <button class="ctrl-btn eq-btn" id="btnEq" title="功放音调均衡器 (低音/中音/高音)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+              <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+              <circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/>
+            </svg>
+            <span>EQ</span>
+          </button>
+
+          <button class="ctrl-btn" id="btnQueue" title="查看当前播放队列">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="16" y2="12"/><line x1="4" y1="18" x2="12" y2="18"/>
+              <polygon points="16,15 21,18 16,21" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+
+          <div class="volume-box">
+            <button class="ctrl-btn" id="btnMute" title="静音 / 取消静音 (M)">
+              <svg id="svgVolOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/>
+                <path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.5a9.5 9.5 0 0 1 0 13"/>
+              </svg>
+              <svg id="svgVolOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/>
+                <line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>
+              </svg>
+            </button>
+            <input type="range" id="volumeSlider" min="0" max="100" value="80" class="vol-slider" />
+            <span class="vol-pct" id="volumeVal">80%</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <div class="wood-panel wood-right"></div>
+  </div>
+
+  <!-- 复古功放 EQ 音调弹窗 -->
+  <div class="popover-panel eq-popover" id="eqPopover">
+    <div class="pop-head">
+      <span>功放音调均衡器（实时生效）</span>
+      <button class="pop-close" id="btnCloseEq">✕</button>
+    </div>
+    <div class="eq-presets" id="eqPresets">
+      <button class="preset-chip active" data-preset="flat">原音直出</button>
+      <button class="preset-chip" data-preset="warm">复古暖声</button>
+      <button class="preset-chip" data-preset="bass">重低音</button>
+      <button class="preset-chip" data-preset="vocal">人声清亮</button>
+      <button class="preset-chip" data-preset="rock">摇滚现场</button>
+      <button class="preset-chip" data-preset="jazz">爵士厅堂</button>
+    </div>
+    <div class="eq-sliders">
+      <div class="eq-band">
+        <span class="eq-val" id="valBass">0 dB</span>
+        <input type="range" id="eqBass" min="-12" max="12" step="1" value="0" />
+        <span class="eq-lbl">低音 BASS<br/>100Hz</span>
+      </div>
+      <div class="eq-band">
+        <span class="eq-val" id="valMid">0 dB</span>
+        <input type="range" id="eqMid" min="-12" max="12" step="1" value="0" />
+        <span class="eq-lbl">中音 MID<br/>1kHz</span>
+      </div>
+      <div class="eq-band">
+        <span class="eq-val" id="valTreble">0 dB</span>
+        <input type="range" id="eqTreble" min="-12" max="12" step="1" value="0" />
+        <span class="eq-lbl">高音 TREBLE<br/>8kHz</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 当前播放队列弹窗 -->
+  <div class="popover-panel queue-popover" id="queuePopover">
+    <div class="pop-head">
+      <span id="queueTitle">当前播放队列</span>
+      <button class="pop-close" id="btnCloseQueue">✕</button>
+    </div>
+    <ul class="queue-list" id="queueList"></ul>
+  </div>
+
+  <!-- 滑出式「收录新唱片」抽屉 -->
+  <div class="drawer-backdrop" id="syncBackdrop"></div>
+  <aside class="sync-drawer" id="syncDrawer">
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-title">收录新唱片 · 无损母带抓取</div>
+        <div class="drawer-sub">纯本地引擎运行 · 0 模型额度消耗 · 下完自动上架</div>
+      </div>
+      <button class="pop-close" id="btnCloseSync">✕</button>
+    </div>
+    <div class="drawer-body">
+      <label class="field-label">粘贴网易云歌单/主页链接，或直接输入「歌手 歌名」</label>
+      <div class="sync-input-row">
+        <input type="text" id="syncInput" placeholder="例如：陈奕迅 十年  或  https://music.163.com/playlist?id=..." autocomplete="off" />
+        <button class="metal-btn accent-btn" id="btnStartSync">开始收录</button>
+      </div>
+      <div class="sync-hint">
+        • 粘贴网易云歌单链接：自动按歌单建文件夹，批量抓取无损 FLAC + 歌词，已下过的自动跳过。<br />
+        • 输入「歌手 歌名」：直接下载单首无损歌曲到「单曲点播」唱片集。
+      </div>
+      <div class="sync-status-bar">
+        <span class="status-dot" id="syncDot"></span>
+        <span id="syncStatusText">待命中</span>
+      </div>
+      <pre class="sync-log" id="syncLog">等待指令...</pre>
+    </div>
+  </aside>
+
+  <audio id="audioEl" crossorigin="anonymous" preload="metadata"></audio>
+  <script src="/app.js"></script>
+</body>
+</html>
