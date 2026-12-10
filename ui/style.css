@@ -387,6 +387,12 @@ html, body {
   color: var(--amber);
   background: rgba(245, 185, 91, 0.08);
 }
+.vfd-tag.direct-tag {
+  border-color: rgba(88, 214, 141, 0.7);
+  color: #7df2ad;
+  background: rgba(88, 214, 141, 0.14);
+  box-shadow: 0 0 8px rgba(88, 214, 141, 0.25);
+}
 .vfd-title {
   font-size: 20px;
   font-weight: 700;
@@ -725,10 +731,10 @@ html, body {
   height: 86px;
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: 270px 1fr 270px;
+  grid-template-columns: 250px 1fr 330px;
   align-items: center;
-  gap: 16px;
-  padding: 0 18px;
+  gap: 14px;
+  padding: 0 16px;
   background: linear-gradient(180deg, #21242b 0%, #15171c 100%);
   border-top: 1px solid rgba(245, 185, 91, 0.22);
   box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.55);
@@ -914,10 +920,64 @@ html, body {
   gap: 8px;
 }
 
+.direct-btn {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0 9px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+}
+.direct-btn.active {
+  border-color: rgba(88, 214, 141, 0.65);
+  background: rgba(88, 214, 141, 0.14);
+  color: #84f5b2;
+}
+.direct-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #555b66;
+}
+.direct-btn.active .direct-dot {
+  background: #58d68d;
+  box-shadow: 0 0 7px #58d68d;
+}
+
 .eq-btn {
   border: 1px solid rgba(255, 255, 255, 0.1);
   padding: 0 9px;
   font-weight: 600;
+}
+.eq-direct-banner {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #84f5b2;
+  background: rgba(88, 214, 141, 0.12);
+  border: 1px solid rgba(88, 214, 141, 0.35);
+  border-radius: 6px;
+  padding: 7px 10px;
+}
+.eq-toggles {
+  display: flex;
+  align-items: center;
+}
+.toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #dcdad2;
+  cursor: pointer;
+}
+.toggle-pill input {
+  accent-color: var(--amber);
+  cursor: pointer;
+}
+.eq-popover.bypassed .eq-presets,
+.eq-popover.bypassed .eq-sliders,
+.eq-popover.bypassed .eq-toggles {
+  opacity: 0.42;
+  pointer-events: none;
 }
 
 .volume-box {

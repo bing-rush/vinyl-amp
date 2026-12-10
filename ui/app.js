@@ -21,6 +21,8 @@ const state = {
   activeLyricIdx: -1,
   syncPolling: null,
   eq: { bass: 0, mid: 0, treble: 0, preset: "原音直出" },
+  directBypass: false,
+  loudness: false,
 };
 
 const MODES = [
@@ -30,12 +32,13 @@ const MODES = [
 ];
 
 const EQ_PRESETS = {
-  flat:  { name: "原音直出", bass: 0, mid: 0, treble: 0 },
-  warm:  { name: "复古暖声", bass: 4, mid: 1, treble: -2 },
-  bass:  { name: "重低音",   bass: 8, mid: -1, treble: 1 },
-  vocal: { name: "人声清亮", bass: -1, mid: 5, treble: 3 },
-  rock:  { name: "摇滚现场", bass: 5, mid: -2, treble: 5 },
-  jazz:  { name: "爵士厅堂", bass: 3, mid: 2, treble: 4 },
+  flat:    { name: "原音直出",   bass: 0, mid: 0, treble: 0 },
+  airpods: { name: "AirPods 专属", bass: 3, mid: 2, treble: 2 },
+  warm:    { name: "复古暖声",   bass: 4, mid: 1, treble: -2 },
+  bass:    { name: "重低音",     bass: 8, mid: -1, treble: 1 },
+  vocal:   { name: "人声清亮",   bass: -1, mid: 5, treble: 3 },
+  rock:    { name: "摇滚现场",   bass: 5, mid: -2, treble: 5 },
+  jazz:    { name: "爵士厅堂",   bass: 3, mid: 2, treble: 4 },
 };
 
 const audio = document.getElementById("audioEl");
@@ -50,7 +53,11 @@ const vfdArtist = document.getElementById("vfdArtist");
 const vfdSpecs = document.getElementById("vfdSpecs");
 const badgeCodec = document.getElementById("badgeCodec");
 const badgeHires = document.getElementById("badgeHires");
+const badgeDirect = document.getElementById("badgeDirect");
 const badgeEq = document.getElementById("badgeEq");
+const btnDirect = document.getElementById("btnDirect");
+const chkLoudness = document.getElementById("chkLoudness");
+const eqDirectBanner = document.getElementById("eqDirectBanner");
 
 const dockCoverImg = document.getElementById("dockCoverImg");
 const dockCoverPh = document.getElementById("dockCoverPh");
@@ -92,8 +99,10 @@ const searchInput = document.getElementById("searchInput");
 const listTitle = document.getElementById("listTitle");
 const listSub = document.getElementById("listSub");
 
-/* ========== Web Audio API：真实双声道 VU 电平表 + 3 段功放 EQ ========== */
+/* ========== Web Audio API：真实双声道 VU 电平表 + 3 段 EQ + Loudness + DIRECT 真旁路 ========== */
 let audioCtx = null;
+let mediaSource = null;
+let splitterNode = null;
 let analyserL = null;
 let analyserR = null;
 let dataL = null;
@@ -101,8 +110,37 @@ let dataR = null;
 let filterBass = null;
 let filterMid = null;
 let filterTreble = null;
+let filterLoudLow = null;
+let filterLoudHigh = null;
 let vuSmoothL = 0;
 let vuSmoothR = 0;
+
+function wireAudioRouting() {
+  if (!audioCtx || !mediaSource) return;
+  try {
+    mediaSource.disconnect();
+    filterBass.disconnect();
+    filterMid.disconnect();
+    filterTreble.disconnect();
+    filterLoudLow.disconnect();
+    filterLoudHigh.disconnect();
+  } catch (_) {}
+
+  if (state.directBypass) {
+    // DIRECT 纯直通：跳过全部 EQ 与响度滤波器，原始信号直达输出（仅只读分路给 VU 表）
+    mediaSource.connect(audioCtx.destination);
+    mediaSource.connect(splitterNode);
+  } else {
+    // 调音链路：source -> Bass -> Mid -> Treble -> Loudness(低/高) -> 输出 & VU 表
+    mediaSource.connect(filterBass);
+    filterBass.connect(filterMid);
+    filterMid.connect(filterTreble);
+    filterTreble.connect(filterLoudLow);
+    filterLoudLow.connect(filterLoudHigh);
+    filterLoudHigh.connect(audioCtx.destination);
+    filterLoudHigh.connect(splitterNode);
+  }
+}
 
 function ensureAudioGraph() {
   if (audioCtx) {
@@ -113,7 +151,7 @@ function ensureAudioGraph() {
   if (!Ctx) return;
   try {
     audioCtx = new Ctx();
-    const source = audioCtx.createMediaElementSource(audio);
+    mediaSource = audioCtx.createMediaElementSource(audio);
 
     filterBass = audioCtx.createBiquadFilter();
     filterBass.type = "lowshelf";
@@ -131,7 +169,17 @@ function ensureAudioGraph() {
     filterTreble.frequency.value = 8000;
     filterTreble.gain.value = state.eq.treble;
 
-    const splitter = audioCtx.createChannelSplitter(2);
+    filterLoudLow = audioCtx.createBiquadFilter();
+    filterLoudLow.type = "lowshelf";
+    filterLoudLow.frequency.value = 65;
+    filterLoudLow.gain.value = state.loudness ? 4.5 : 0;
+
+    filterLoudHigh = audioCtx.createBiquadFilter();
+    filterLoudHigh.type = "highshelf";
+    filterLoudHigh.frequency.value = 10000;
+    filterLoudHigh.gain.value = state.loudness ? 3.0 : 0;
+
+    splitterNode = audioCtx.createChannelSplitter(2);
     analyserL = audioCtx.createAnalyser();
     analyserR = audioCtx.createAnalyser();
     analyserL.fftSize = 512;
@@ -141,14 +189,9 @@ function ensureAudioGraph() {
     dataL = new Uint8Array(analyserL.fftSize);
     dataR = new Uint8Array(analyserR.fftSize);
 
-    // 音频链路：source -> Bass -> Mid -> Treble -> 输出 & 双声道 VU 表
-    source.connect(filterBass);
-    filterBass.connect(filterMid);
-    filterMid.connect(filterTreble);
-    filterTreble.connect(audioCtx.destination);
-    filterTreble.connect(splitter);
-    splitter.connect(analyserL, 0);
-    splitter.connect(analyserR, 1);
+    splitterNode.connect(analyserL, 0);
+    splitterNode.connect(analyserR, 1);
+    wireAudioRouting();
   } catch (e) {
     console.warn("WebAudio init skipped:", e);
   }
@@ -158,10 +201,29 @@ function applyEqGains() {
   if (filterBass) filterBass.gain.value = state.eq.bass;
   if (filterMid) filterMid.gain.value = state.eq.mid;
   if (filterTreble) filterTreble.gain.value = state.eq.treble;
+  if (filterLoudLow) filterLoudLow.gain.value = state.loudness ? 4.5 : 0;
+  if (filterLoudHigh) filterLoudHigh.gain.value = state.loudness ? 3.0 : 0;
+
   document.getElementById("valBass").textContent = `${state.eq.bass > 0 ? "+" : ""}${state.eq.bass} dB`;
   document.getElementById("valMid").textContent = `${state.eq.mid > 0 ? "+" : ""}${state.eq.mid} dB`;
   document.getElementById("valTreble").textContent = `${state.eq.treble > 0 ? "+" : ""}${state.eq.treble} dB`;
-  badgeEq.textContent = `EQ: ${state.eq.preset}`;
+
+  const loudSuffix = state.loudness ? " + LOUD" : "";
+  badgeEq.textContent = `EQ: ${state.eq.preset}${loudSuffix}`;
+  badgeEq.style.display = state.directBypass ? "none" : "inline-block";
+  badgeDirect.style.display = state.directBypass ? "inline-block" : "none";
+  btnDirect.classList.toggle("active", state.directBypass);
+  eqDirectBanner.style.display = state.directBypass ? "block" : "none";
+  document.getElementById("eqPopover").classList.toggle("bypassed", state.directBypass);
+  chkLoudness.checked = state.loudness;
+}
+
+function toggleDirectBypass() {
+  state.directBypass = !state.directBypass;
+  ensureAudioGraph();
+  wireAudioRouting();
+  applyEqGains();
+  persistStateSoon(true);
 }
 
 function calcRms(analyser, buf) {
@@ -300,6 +362,8 @@ function buildPersistPayload() {
     volume: state.volume,
     muted: state.muted,
     eq: state.eq,
+    direct_bypass: state.directBypass,
+    loudness: state.loudness,
     favorites: [...state.favorites],
     recent_ids: state.recentIds,
   };
@@ -402,8 +466,10 @@ async function restoreSavedState() {
       eqBass.value = state.eq.bass;
       eqMid.value = state.eq.mid;
       eqTreble.value = state.eq.treble;
-      applyEqGains();
     }
+    if (typeof saved.direct_bypass === "boolean") state.directBypass = saved.direct_bypass;
+    if (typeof saved.loudness === "boolean") state.loudness = saved.loudness;
+    applyEqGains();
     if (saved.selected_view) {
       state.selectedView = saved.selected_view;
     }
@@ -929,6 +995,14 @@ const eqBass = document.getElementById("eqBass");
 const eqMid = document.getElementById("eqMid");
 const eqTreble = document.getElementById("eqTreble");
 
+btnDirect.onclick = toggleDirectBypass;
+chkLoudness.addEventListener("change", () => {
+  state.loudness = chkLoudness.checked;
+  ensureAudioGraph();
+  applyEqGains();
+  persistStateSoon(true);
+});
+
 document.getElementById("btnEq").onclick = () => {
   queuePopover.classList.remove("open");
   eqPopover.classList.toggle("open");
@@ -985,6 +1059,7 @@ window.addEventListener("keydown", (e) => {
   else if (e.code === "ArrowUp") { e.preventDefault(); setVolume(state.volume + 0.05); persistStateSoon(false); }
   else if (e.code === "ArrowDown") { e.preventDefault(); setVolume(state.volume - 0.05); persistStateSoon(false); }
   else if (e.key === "m" || e.key === "M") { e.preventDefault(); toggleMute(); persistStateSoon(true); }
+  else if (e.key === "d" || e.key === "D") { e.preventDefault(); toggleDirectBypass(); }
   else if (e.key === "l" || e.key === "L") { e.preventDefault(); showLyricsTab(lyricsView.style.display === "none"); }
 }, true);
 

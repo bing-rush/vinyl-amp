@@ -92,6 +92,7 @@
                 <span class="vfd-tag">STEREO</span>
                 <span class="vfd-tag" id="badgeCodec">FLAC</span>
                 <span class="vfd-tag hires" id="badgeHires" style="display:none;">HI-RES AUDIO</span>
+                <span class="vfd-tag direct-tag" id="badgeDirect" style="display:none;">DIRECT BYPASS</span>
                 <span class="vfd-tag eq-tag" id="badgeEq">EQ: 原音直出</span>
               </div>
               <div class="vfd-title-wrap">
@@ -239,9 +240,14 @@
           </div>
         </div>
 
-        <!-- 右区：音调均衡器 EQ + 播放队列 + 静音与音量条 -->
+        <!-- 右区：DIRECT 纯直通 + 音调均衡器 EQ + 播放队列 + 静音与音量条 -->
         <div class="dock-right">
-          <button class="ctrl-btn eq-btn" id="btnEq" title="功放音调均衡器 (低音/中音/高音)">
+          <button class="ctrl-btn direct-btn" id="btnDirect" title="DIRECT 纯直通：跳过所有软件音效，FLAC 零染色直出 (D)">
+            <span class="direct-dot" id="directDot"></span>
+            <span>DIRECT</span>
+          </button>
+
+          <button class="ctrl-btn eq-btn" id="btnEq" title="功放音调均衡器 (低音/中音/高音 & Loudness)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
               <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
@@ -285,8 +291,18 @@
       <span>功放音调均衡器（实时生效）</span>
       <button class="pop-close" id="btnCloseEq">✕</button>
     </div>
+    <div class="eq-direct-banner" id="eqDirectBanner" style="display:none;">
+      当前处于 <strong>DIRECT 纯直通</strong> 模式，所有音效已旁路。关闭 DIRECT 后以下调音即生效。
+    </div>
+    <div class="eq-toggles">
+      <label class="toggle-pill" title="小音量办公听歌时轻微补偿低频与高频细节">
+        <input type="checkbox" id="chkLoudness" />
+        <span>LOUDNESS 等响度补偿</span>
+      </label>
+    </div>
     <div class="eq-presets" id="eqPresets">
       <button class="preset-chip active" data-preset="flat">原音直出</button>
+      <button class="preset-chip" data-preset="airpods">AirPods 专属</button>
       <button class="preset-chip" data-preset="warm">复古暖声</button>
       <button class="preset-chip" data-preset="bass">重低音</button>
       <button class="preset-chip" data-preset="vocal">人声清亮</button>
